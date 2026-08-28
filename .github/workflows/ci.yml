@@ -1,0 +1,64 @@
+name: Integración continua
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    name: Validar compilación
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validar actualización de la rama del Pull Request
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          git fetch origin "${{ github.base_ref }}"
+
+          if ! git merge-base --is-ancestor "origin/${{ github.base_ref }}" "${{ github.event.pull_request.head.sha }}"; then
+            echo "La rama del Pull Request no incluye los cambios más recientes de ${{ github.base_ref }}." >&2
+            echo 'Actualiza tu rama con la rama destino antes de realizar el merge.' >&2
+            exit 1
+          fi
+
+      - name: Configurar .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Mostrar información de .NET
+        shell: bash
+        run: dotnet --info
+
+      - name: Identificar solución principal
+        id: solucion
+        shell: bash
+        run: |
+          solucion=$(find . -maxdepth 1 -type f \( -name '*.sln' -o -name '*.slnx' \) | head -n 1)
+
+          if [[ -z "$solucion" ]]; then
+            echo 'No se encontró un archivo de solución .sln o .slnx en la raíz del repositorio.' >&2
+            exit 1
+          fi
+
+          echo "ruta=$solucion" >> "$GITHUB_OUTPUT"
+          echo "Solución identificada: $solucion"
+
+      - name: Restaurar dependencias
+        shell: bash
+        run: dotnet restore "${{ steps.solucion.outputs.ruta }}"
+
+      - name: Compilar solución en Release
+        shell: bash
+        run: dotnet build "${{ steps.solucion.outputs.ruta }}" --configuration Release --no-restore

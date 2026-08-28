@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Precotex.Laboratorio.API/Precotex.Laboratorio.API.csproj" />
+    <Project Path="src/Precotex.Laboratorio.Application/Precotex.Laboratorio.Application.csproj" />
+    <Project Path="src/Precotex.Laboratorio.Domain/Precotex.Laboratorio.Domain.csproj" />
+    <Project Path="src/Precotex.Laboratorio.Infrastructure/Precotex.Laboratorio.Infrastructure.csproj" />
+  </Folder>
+</Solution>
